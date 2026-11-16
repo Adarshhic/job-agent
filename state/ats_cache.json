@@ -999,7 +999,7 @@
  "canary-technologies": {
   "ats": "lever",
   "board": "canarytechnologies",
-  "checked": "2026-11-16T06:18:53.950479+00:00"
+  "checked": "2026-11-16T06:25:59.006776+00:00"
  },
  "candid-health": {
   "ats": "ashby",
@@ -5938,7 +5938,7 @@
  "two-dots": {
   "ats": "lever",
   "board": "twodots",
-  "checked": "2026-11-16T06:18:53.950479+00:00"
+  "checked": "2026-11-16T06:25:59.006776+00:00"
  },
  "type": {
   "ats": null,
