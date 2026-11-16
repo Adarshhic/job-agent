@@ -939,7 +939,7 @@ def notify_telegram(jobs: list[Job]):
 def main():
     cfg = yaml.safe_load((ROOT / "config.yaml").read_text()) or {}
     dry = bool(os.getenv("DRY_RUN"))
-    seen: dict = load_json(SEEN_FILE, {})
+    seen: dict = {} if dry else load_json(SEEN_FILE, {})   # test runs preview everything from the last 14 days
     lookback = cfg.get("lookback_days", 2) if seen else cfg.get("first_run_lookback_days", 14)
     since = NOW - timedelta(days=lookback)
     log(f"Looking for jobs posted in the last {lookback} days" + (" (DRY RUN)" if dry else ""))
