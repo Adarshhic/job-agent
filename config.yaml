@@ -74,7 +74,7 @@ match:
   # 0–100. Lower = more jobs, higher = stricter
   min_score: 55
   # Jobs scoring between this and min_score go into a "Maybe" section at the bottom
-  maybe_min_score: 40
+  maybe_min_score: 45
 
 # Optional AI re-ranking with Google Gemini (free tier). Add a GEMINI_API_KEY secret to turn it on.
 gemini:
@@ -107,5 +107,5 @@ sources:
     categories: [software-dev, data, devops]
   himalayas:        {enabled: true, max_pages: 15}
   jobicy:           {enabled: true}
-  arbeitnow:        {enabled: true}
+  arbeitnow:        {enabled: false}   # mostly Germany-only jobs
   weworkremotely:   {enabled: true}

@@ -743,7 +743,8 @@ class Matcher:
         elif global_remote:
             score += 12
             reasons.append("remote (worldwide)")
-        elif is_remote and not restricted:
+        elif is_remote and not restricted and (not L or re.fullmatch(
+                r"[\W\d%]*(fully |100 ?% )?(remote|remote job|remote-first|work from home|wfh|homeoffice|home office|anywhere)[\W]*", L)):
             score += 5
             reasons.append("remote")
         elif L or restricted:
