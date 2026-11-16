@@ -98,7 +98,7 @@ sources:
   producthunt:                          # needs a PRODUCTHUNT_TOKEN secret
     enabled: true
     days: 30
-    max_pages: 25
+    max_pages: 10
   hn_jobs:          {enabled: true}
   hn_who_is_hiring: {enabled: true}
   remoteok:         {enabled: true}

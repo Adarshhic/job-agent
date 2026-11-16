@@ -778,28 +778,36 @@ _GEMINI_MODEL = {}
 
 
 def pick_gemini_model(key: str, preferred: str) -> str | None:
-    """Use the configured model if it exists, otherwise the newest available Flash model."""
+    """Find a Gemini model that actually answers: the configured one, else the newest Flash models."""
     if "m" in _GEMINI_MODEL:
         return _GEMINI_MODEL["m"]
+    names = []
     try:
         d = get_json(f"https://generativelanguage.googleapis.com/v1beta/models?key={key}&pageSize=200", timeout=20)
         names = [m["name"].split("/", 1)[1] for m in d.get("models", [])
                  if "generateContent" in m.get("supportedGenerationMethods", [])]
     except Exception as e:
         log("Gemini: could not list models:", str(e)[:150])
-        return None
-    if preferred in names:
-        choice = preferred
-    else:
-        flash = [n for n in names if "flash" in n and not re.search(r"lite|image|tts|audio|live|exp|preview|thinking", n)]
-        flash = flash or [n for n in names if "flash" in n]
-        def ver(n):
-            m = re.search(r"gemini-(\d+(?:\.\d+)?)", n)
-            return float(m.group(1)) if m else 0
-        choice = max(flash, key=lambda n: (ver(n), "latest" in n), default=None)
-    log(f"Gemini model: {choice}")
-    _GEMINI_MODEL["m"] = choice
-    return choice
+
+    def ver(n):
+        m = re.search(r"gemini-(\d+(?:\.\d+)?)", n)
+        return float(m.group(1)) if m else 0
+    flash = sorted([n for n in names if "flash" in n and not re.search(r"image|tts|audio|live|embedding", n)],
+                   key=lambda n: (ver(n), "lite" not in n, "latest" in n), reverse=True)
+    candidates = [preferred] + [n for n in flash if n != preferred] + ["gemini-flash-latest"]
+    for m in candidates[:8]:
+        try:
+            r = requests.post(f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent?key={key}",
+                              json={"contents": [{"parts": [{"text": "Reply with OK"}]}]}, timeout=30)
+            if r.ok:
+                log(f"Gemini model: {m}")
+                _GEMINI_MODEL["m"] = m
+                return m
+            log(f"Gemini model {m} not usable: {r.status_code} {r.text[:160]}")
+        except Exception as e:
+            log(f"Gemini model {m} error: {str(e)[:120]}")
+    _GEMINI_MODEL["m"] = None
+    return None
 
 
 def gemini_rerank(cfg: dict, jobs: list[Job], resume: str) -> list[Job]:
@@ -840,7 +848,8 @@ def gemini_rerank(cfg: dict, jobs: list[Job], resume: str) -> list[Job]:
                     j.reasons.insert(0, f"AI {ai:.0f}: {row.get('reason', '')}")
                     rated += 1
         except Exception as e:
-            log("Gemini batch failed:", str(e)[:200])
+            body = getattr(getattr(e, "response", None), "text", "") or ""
+            log("Gemini batch failed:", str(e)[:150], body[:200])
         time.sleep(gcfg.get("pause_seconds", 5))   # stay under free-tier rate limits
     log(f"Gemini re-ranked {rated} jobs")
     return jobs
@@ -997,7 +1006,8 @@ def main():
     DIGEST_DIR.mkdir(exist_ok=True)
     if dry and os.getenv("GEMINI_API_KEY"):
         sample = [Job(j.source, j.company, j.title, j.url, j.location, j.posted, j.description, j.remote)
-                  for j in all_jobs if "engineer" in j.title.lower()][:3]
+                  for j in all_jobs if re.search(r"software engineer|developer", j.title.lower())
+                  and not re.search(r"senior|staff|lead|principal", j.title.lower())][:3]
         for j in gemini_rerank(cfg, [matcher.score(x) for x in sample], resume):
             log(f"Gemini self-test: {j.score:.0f} | {j.title[:50]} | {j.reasons[:1]}")
     if dry:
