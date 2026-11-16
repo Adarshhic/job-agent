@@ -3,7 +3,12 @@ name: Daily startup job digest
 on:
   schedule:
     - cron: "17 2 * * *"      # every day ~07:47 IST (02:17 UTC)
-  workflow_dispatch: {}        # "Run workflow" button = trigger it any time
+  workflow_dispatch:           # "Run workflow" button = trigger it any time
+    inputs:
+      dry_run:
+        description: "Test run: don't send anything or mark jobs as seen"
+        type: boolean
+        default: false
 
 permissions:
   contents: write              # to save state (seen jobs) back to the repo
@@ -36,12 +41,15 @@ jobs:
           EMAIL_TO: ${{ secrets.EMAIL_TO }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          PRODUCTHUNT_TOKEN: ${{ secrets.PRODUCTHUNT_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          DRY_RUN: ${{ inputs.dry_run && '1' || '' }}
         run: python agent.py
 
       - name: Save state
         run: |
           git config user.name  "job-agent"
           git config user.email "job-agent@users.noreply.github.com"
-          git add state digests latest.md
+          git add -A
           git diff --cached --quiet || git commit -m "digest $(date -u +%F)"
           git push
