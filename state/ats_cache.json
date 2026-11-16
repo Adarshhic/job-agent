@@ -991,9 +991,9 @@
   "checked": "2026-11-16T06:18:53.950479+00:00"
  },
  "bolster": {
-  "ats": "lever",
-  "board": "bolster",
-  "checked": "2026-11-16T06:18:53.950479+00:00"
+  "ats": null,
+  "checked": "2026-11-16T06:48:22.944149+00:00",
+  "v": 2
  },
  "bolto": {
   "ats": null,
@@ -1514,7 +1514,7 @@
  "collectly": {
   "ats": "lever",
   "board": "CollectlyInc",
-  "checked": "2026-11-16T06:40:53.312505+00:00",
+  "checked": "2026-11-16T06:48:22.944149+00:00",
   "how": "website",
   "v": 2
  },
@@ -4845,10 +4845,8 @@
   "v": 2
  },
  "list:zeta": {
-  "ats": "lever",
-  "board": "zeta",
-  "checked": "2026-11-16T06:40:53.312505+00:00",
-  "how": "guess",
+  "ats": null,
+  "checked": "2026-11-16T06:48:22.944149+00:00",
   "v": 2
  },
  "list:zluri": {
@@ -7204,9 +7202,9 @@
   "checked": "2026-11-16T06:18:53.950479+00:00"
  },
  "smartcuts": {
-  "ats": "lever",
-  "board": "smartcuts",
-  "checked": "2026-11-16T06:18:53.950479+00:00"
+  "ats": null,
+  "checked": "2026-11-16T06:48:22.944149+00:00",
+  "v": 2
  },
  "smooth": {
   "ats": null,
@@ -8208,9 +8206,9 @@
   "v": 2
  },
  "vergesense": {
-  "ats": "lever",
-  "board": "vergesense",
-  "checked": "2026-11-16T06:18:53.950479+00:00"
+  "ats": null,
+  "checked": "2026-11-16T06:48:22.944149+00:00",
+  "v": 2
  },
  "veritus": {
   "ats": "ashby",
