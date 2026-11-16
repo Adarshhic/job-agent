@@ -403,11 +403,35 @@ def companies_producthunt(cfg: dict) -> list[dict]:
         posts = r.json()["data"]["posts"]
         for e in posts["edges"]:
             n = e["node"]
-            out.append({"key": "ph:" + n["name"].lower(), "name": n["name"], "website": n.get("website", ""),
-                        "origin": "Product Hunt", "guess": False})
+            out.append({"key": "ph2:" + n["name"].lower(), "name": n["name"], "website": n.get("website", ""),
+                        "origin": "Product Hunt", "guess": True})
         if not posts["pageInfo"]["hasNextPage"]:
             break
         cursor = posts["pageInfo"]["endCursor"]
+
+    # Product Hunt gives a producthunt.com/r/... redirect link: resolve it to the real website
+    def resolve(c):
+        url = c.get("website") or ""
+        if "producthunt.com" not in url:
+            return c, "direct"
+        try:
+            r = requests.get(url, headers=UA, timeout=10, allow_redirects=False)
+            loc = r.headers.get("Location", "")
+            if loc and "producthunt.com" not in loc:
+                c["website"] = loc.split("?")[0]
+                return c, "ok"
+            r = requests.get(url, headers=UA, timeout=10, allow_redirects=True)
+            if "producthunt.com" not in r.url:
+                c["website"] = r.url.split("?")[0]
+                return c, "ok"
+            return c, f"http {r.status_code}"
+        except Exception as e:
+            return c, type(e).__name__
+    status: dict = {}
+    with ThreadPoolExecutor(max_workers=16) as ex:
+        for c, st in ex.map(resolve, out):
+            status[st] = status.get(st, 0) + 1
+    log(f"Product Hunt: {len(out)} launches, website links: {status}")
     return out
 
 
@@ -956,6 +980,11 @@ def main():
     log(f"Total {len(all_jobs)} jobs · {len(uniq)} new · {len(matched)} strong matches · {len(maybe)} maybe")
     md = render_markdown(matched, maybe, stats)
     DIGEST_DIR.mkdir(exist_ok=True)
+    if dry and os.getenv("GEMINI_API_KEY"):
+        sample = [Job(j.source, j.company, j.title, j.url, j.location, j.posted, j.description, j.remote)
+                  for j in all_jobs if "engineer" in j.title.lower()][:3]
+        for j in gemini_rerank(cfg, [matcher.score(x) for x in sample], resume):
+            log(f"Gemini self-test: {j.score:.0f} | {j.title[:50]} | {j.reasons[:1]}")
     if dry:
         print(md)
         print("\n===== DEBUG: top 60 new jobs by score =====")
