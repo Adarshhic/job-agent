@@ -1,0 +1,52 @@
+# ---------------------------------------------------------------
+#  Startup Job Agent — edit this file to tune what you get
+# ---------------------------------------------------------------
+
+lookback_days: 2        # "newly posted" = posted in the last N days (and never sent before)
+max_results: 50         # max jobs per daily digest
+
+match:
+  # Job titles you want. A job whose title contains all words of one of these gets a big boost.
+  target_roles:
+    - software engineer
+    - backend engineer
+    - full stack engineer
+    - frontend engineer
+    - machine learning engineer
+    - ai engineer
+    - data engineer
+    - founding engineer
+
+  # Skip any job whose TITLE contains one of these
+  exclude_title_words: [senior staff, principal, director, vp, head of, manager, intern]
+
+  # Skip any job whose text contains one of these (e.g. "us citizen", "security clearance")
+  exclude_keywords: [security clearance, us citizenship required]
+
+  # Places you can work. Jobs elsewhere are penalised unless remote.
+  locations: [india, bangalore, bengaluru, remote, anywhere, worldwide, apac]
+  remote_ok: true
+
+  # Penalise jobs that ask for more experience than this
+  max_years_required: 3
+
+  # Skills are auto-detected from your resume. Add any it misses here, or drop noisy ones.
+  extra_skills: []
+  ignore_skills: []
+
+  # 0–100. Lower = more jobs, higher = stricter
+  min_score: 40
+
+sources:
+  yc:
+    enabled: true
+    threads: 24
+    regions: []          # e.g. ["india", "remote"] to only scan YC companies hiring there
+    industries: []       # e.g. ["fintech", "ai"]
+    max_companies: 0     # 0 = all hiring YC companies
+  hn_jobs:          {enabled: true}
+  hn_who_is_hiring: {enabled: true}
+  remoteok:         {enabled: true}
+  remotive:
+    enabled: true
+    categories: [software-dev, data, devops]
