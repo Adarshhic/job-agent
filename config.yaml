@@ -11,6 +11,24 @@ match:
   # Job titles you want. A job whose title contains all words of one of these gets a big boost.
   target_roles:
     - software engineer intern
+    - sde
+    - software development engineer
+    - member of technical staff
+    - associate software engineer
+    - associate engineer
+    - graduate engineer
+    - engineer i
+    - engineer 1
+    - product engineer
+    - javascript developer
+    - mern
+    - mean stack
+    - typescript engineer
+    - node.js engineer
+    - react engineer
+    - next.js developer
+    - ui engineer
+    - web engineer
     - software intern
     - engineering intern
     - backend intern

@@ -700,7 +700,8 @@ class Matcher:
         reasons, score = [], 0.0
 
         # Hard excludes
-        if any(w in title for w in self.exclude_title):
+        t_ex = title.replace("member of technical staff", "mts")
+        if any(re.search(rf"(?<![a-z0-9]){re.escape(w)}(?![a-z0-9])", t_ex) for w in self.exclude_title):
             job.score = -1
             return job
         if any(w in low for w in self.exclude_any):
@@ -708,7 +709,9 @@ class Matcher:
             return job
 
         # Role/title match (0-40)
-        role_hit = next((r for r in self.roles if all(tok in title for tok in r.split())), None)
+        def has(tok):
+            return re.search(rf"(?<![a-z0-9]){re.escape(tok)}(?![a-z0-9])", title) is not None
+        role_hit = next((r for r in self.roles if all(has(tok) for tok in r.split())), None)
         if role_hit:
             score += 40
             reasons.append(f"title ≈ “{role_hit}”")
@@ -750,7 +753,7 @@ class Matcher:
         # Experience required
         yrs = [int(y) for y in re.findall(r"(\d{1,2})\s*\+?\s*(?:-\s*\d+\s*)?years?", low) if int(y) < 25]
         if yrs and min(yrs) > self.max_years:
-            score -= 25 + 10 * min(min(yrs) - self.max_years, 4)
+            score -= 20 + 10 * min(min(yrs) - self.max_years - 1, 3)
             reasons.append(f"asks {min(yrs)}+ yrs")
 
         job.score = round(score, 1)
@@ -954,6 +957,9 @@ def main():
     DIGEST_DIR.mkdir(exist_ok=True)
     if dry:
         print(md)
+        print("\n===== DEBUG: top 60 new jobs by score =====")
+        for j in sorted((matcher.score(x) for x in uniq), key=lambda x: -x.score)[:60]:
+            print(f"{j.score:6.1f} | {j.title[:60]} | {j.company[:25]} | {j.location[:30]} | {j.source} | {'; '.join(j.reasons)}")
         return
     (DIGEST_DIR / f"{NOW.date().isoformat()}.md").write_text(md)
     (ROOT / "latest.md").write_text(md)
