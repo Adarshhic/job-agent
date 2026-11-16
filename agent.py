@@ -293,7 +293,7 @@ def source_hn_whoishiring(cfg: dict, since: datetime) -> list[Job]:
             continue
         text = strip_html(c["text"])
         first = text.split("\n", 1)[0]
-        if re.match(r"\s*(seeking|looking for (work|a job|freelance)|available for|hire me)", first, re.I):
+        if re.match(r"\s*(seeking|looking for (work|a job|freelance)|available for|hire me|(hi|hello|hey)?[,!. ]*(i'm|i am|my name is))", first, re.I):
             continue
         parts = [p.strip() for p in first.split("|")]
         company = parts[0][:80] if parts else "Unknown"
@@ -348,7 +348,7 @@ def source_remotive(cfg: dict) -> list[Job]:
 # ----------------------------------------------------------------------------
 SKILL_VOCAB = """
 python java javascript typescript go golang rust c++ c# kotlin swift scala ruby php elixir dart r sql
-react next.js vue angular svelte node.js express django flask fastapi spring rails laravel graphql rest grpc
+react next.js vue angular svelte node.js express django flask fastapi spring rails laravel graphql rest-api grpc
 html css tailwind redux react-native flutter ios android
 aws gcp azure docker kubernetes terraform ci/cd linux bash devops sre serverless lambda
 postgres postgresql mysql mongodb redis kafka rabbitmq elasticsearch dynamodb snowflake bigquery spark hadoop airflow dbt
@@ -367,7 +367,7 @@ ALIASES = {
     "data science": "data-science", "full stack": "full-stack", "full-stack": "full-stack", "fullstack": "full-stack",
     "golang": "go", "sklearn": "scikit-learn", "scikit learn": "scikit-learn", "distributed systems": "distributed-systems",
     "system design": "system-design", "power bi": "power-bi", "product management": "product-management",
-    "llms": "llm", "large language models": "llm", "ci cd": "ci/cd", "cicd": "ci/cd",
+    "llms": "llm", "restful apis": "rest-api", "restful api": "rest-api", "restful": "rest-api", "rest apis": "rest-api", "rest api": "rest-api", "large language models": "llm", "ci cd": "ci/cd", "cicd": "ci/cd",
 }
 
 
@@ -414,6 +414,7 @@ class Matcher:
         self.exclude_title = [w.lower() for w in m.get("exclude_title_words", [])]
         self.exclude_any = [w.lower() for w in m.get("exclude_keywords", [])]
         self.locations = [l.lower() for l in m.get("locations", [])]
+        self.places = [l for l in self.locations if l not in ("remote", "anywhere", "worldwide", "global")]
         self.remote_ok = m.get("remote_ok", True)
         self.max_years = m.get("max_years_required", 99)
         self.min_score = m.get("min_score", 40)
@@ -441,6 +442,8 @@ class Matcher:
         elif self.roles and any(any(tok in title for tok in r.split() if len(tok) > 3) for r in self.roles):
             score += 15
             reasons.append("related title")
+        else:
+            score -= 20
 
         # Skill overlap (0-45)
         job_sk = find_skills(body, self.vocab)
@@ -451,17 +454,25 @@ class Matcher:
         if overlap:
             reasons.append("skills: " + ", ".join(overlap[:8]))
 
-        # Location (−30 … +15)
-        loc = f"{job.location} {job.description[:600]}".lower()
-        is_remote = job.remote or "remote" in loc
-        if self.locations and any(l in loc for l in self.locations):
+        # Location (−30 … +15). Uses the job's location field; falls back to description.
+        L = (job.location or "").lower()
+        text = L or job.description[:400].lower()
+        is_remote = job.remote or "remote" in text
+        global_remote = re.search(r"anywhere|worldwide|global|all countries|most countries|any timezone|remote \(?(india|apac|asia)", text)
+        restricted = re.search(r"\b(us|usa|u\.s\.?|united states|canada|north america|americas|europe|eu|emea|uk|united kingdom|latam|"
+                               r"germany|france|spain|london|nyc|new york|san francisco|sf|bay area|pt|et|pst|est|cet)\b", L)
+        if self.places and any(pl in text for pl in self.places):
             score += 15
             reasons.append("location match")
-        elif is_remote and self.remote_ok:
-            score += 10
+        elif global_remote:
+            score += 12
+            reasons.append("remote (worldwide)")
+        elif is_remote and not restricted:
+            score += 5
             reasons.append("remote")
-        elif self.locations and job.location:
-            score -= 30
+        elif L or restricted:
+            score -= 45
+            reasons.append("location may not suit you")
 
         # Experience required
         yrs = [int(y) for y in re.findall(r"(\d{1,2})\s*\+?\s*(?:-\s*\d+\s*)?years?", low) if int(y) < 25]
