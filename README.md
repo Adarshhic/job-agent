@@ -16,6 +16,16 @@ It runs on GitHub Actions, so you don't need a server, a paid API, or an AI key.
 
 "New" means posted in the last `lookback_days` (2 by default) **and** never sent to you before. The bot keeps a list of what it has already sent in `state/seen.json`, so you never see the same job twice.
 
+## More sources (v2)
+
+- **companies.txt**: about 200 Indian and remote-friendly startups. Add any company as `Name | website`. The bot reads each website, finds its job board and saves it.
+- **Job boards it can read:** Ashby, Greenhouse, Lever, Workable, Recruitee, SmartRecruiters and Breezy. It finds them by guessing from the company name and by reading the company's website and careers page.
+- **Product Hunt (optional):** create a free token at producthunt.com → API Dashboard (a "Developer Token") and add it as the secret `PRODUCTHUNT_TOKEN`. Startups launched in the last 30 days then get checked too.
+- **More free feeds:** Himalayas, Jobicy and WeWorkRemotely are on. Arbeitnow is off because its jobs are mostly Germany-only.
+- **AI ranking (optional, free):** get a key at aistudio.google.com and add it as the secret `GEMINI_API_KEY`. Gemini then re-scores the top 90 jobs against your resume.
+- **"Maybe" section:** weaker matches (score 45–55) are listed below the main list.
+- **Test runs:** Actions → Run workflow → tick "Test run". It prints the results and a debug list, but sends nothing and marks nothing as seen.
+
 ## How matching works
 
 1. It reads your resume and picks out your skills (Python, React, AWS, and so on).
