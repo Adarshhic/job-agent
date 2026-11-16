@@ -3,6 +3,7 @@
 # ---------------------------------------------------------------
 
 lookback_days: 2        # "newly posted" = posted in the last N days (and never sent before)
+first_run_lookback_days: 14   # the very first run sends a backlog from the last 2 weeks
 max_results: 50         # max jobs per daily digest
 
 match:
@@ -38,7 +39,7 @@ match:
   exclude_title_words: [senior, sr., staff, principal, lead, director, vp, head of, manager, architect, marketing, sales, recruiter, designer]
 
   # Skip any job whose text contains one of these (e.g. "us citizen", "security clearance")
-  exclude_keywords: [security clearance, us citizenship required, must be a us citizen, green card]
+  exclude_keywords: [security clearance, us citizen, u.s. citizen, green card, us only, us-only, usa only, us-based only, must be located in the us, eu only]
 
   # Places you can work. Jobs elsewhere are penalised unless remote.
   locations: [india, lucknow, noida, delhi, gurgaon, gurugram, bangalore, bengaluru, hyderabad, pune, mumbai, remote, anywhere, worldwide, apac]

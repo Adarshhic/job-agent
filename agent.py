@@ -293,6 +293,8 @@ def source_hn_whoishiring(cfg: dict, since: datetime) -> list[Job]:
             continue
         text = strip_html(c["text"])
         first = text.split("\n", 1)[0]
+        if re.match(r"\s*(seeking|looking for (work|a job|freelance)|available for|hire me)", first, re.I):
+            continue
         parts = [p.strip() for p in first.split("|")]
         company = parts[0][:80] if parts else "Unknown"
         title = " | ".join(parts[1:3])[:140] if len(parts) > 1 else first[:140]
@@ -464,7 +466,7 @@ class Matcher:
         # Experience required
         yrs = [int(y) for y in re.findall(r"(\d{1,2})\s*\+?\s*(?:-\s*\d+\s*)?years?", low) if int(y) < 25]
         if yrs and min(yrs) > self.max_years:
-            score -= 25
+            score -= 25 + 10 * min(min(yrs) - self.max_years, 4)
             reasons.append(f"asks {min(yrs)}+ yrs")
 
         job.score = round(score, 1)
@@ -545,11 +547,11 @@ def notify_telegram(jobs: list[Job]):
 # ----------------------------------------------------------------------------
 def main():
     cfg = yaml.safe_load((ROOT / "config.yaml").read_text()) or {}
-    lookback = cfg.get("lookback_days", 2)
-    since = NOW - timedelta(days=lookback)
-    matcher = Matcher(cfg, load_resume())
-
     seen: dict = load_json(SEEN_FILE, {})
+    lookback = cfg.get("lookback_days", 2) if seen else cfg.get("first_run_lookback_days", 14)
+    since = NOW - timedelta(days=lookback)
+    log(f"Looking for jobs posted in the last {lookback} days")
+    matcher = Matcher(cfg, load_resume())
 
     all_jobs: list[Job] = []
     stats = {}
