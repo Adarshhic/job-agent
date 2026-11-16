@@ -8,34 +8,51 @@ max_results: 50         # max jobs per daily digest
 match:
   # Job titles you want. A job whose title contains all words of one of these gets a big boost.
   target_roles:
+    - software engineer intern
+    - software intern
+    - engineering intern
+    - backend intern
+    - frontend intern
+    - full stack intern
+    - developer intern
+    - sde intern
+    - new grad
+    - junior engineer
+    - junior developer
     - software engineer
+    - software developer
     - backend engineer
-    - full stack engineer
+    - backend developer
     - frontend engineer
-    - machine learning engineer
-    - ai engineer
-    - data engineer
+    - frontend developer
+    - full stack engineer
+    - full stack developer
+    - fullstack
+    - web developer
+    - react developer
+    - node developer
+    - shopify developer
     - founding engineer
 
   # Skip any job whose TITLE contains one of these
-  exclude_title_words: [senior staff, principal, director, vp, head of, manager, intern]
+  exclude_title_words: [senior, sr., staff, principal, lead, director, vp, head of, manager, architect, marketing, sales, recruiter, designer]
 
   # Skip any job whose text contains one of these (e.g. "us citizen", "security clearance")
-  exclude_keywords: [security clearance, us citizenship required]
+  exclude_keywords: [security clearance, us citizenship required, must be a us citizen, green card]
 
   # Places you can work. Jobs elsewhere are penalised unless remote.
-  locations: [india, bangalore, bengaluru, remote, anywhere, worldwide, apac]
+  locations: [india, lucknow, noida, delhi, gurgaon, gurugram, bangalore, bengaluru, hyderabad, pune, mumbai, remote, anywhere, worldwide, apac]
   remote_ok: true
 
   # Penalise jobs that ask for more experience than this
-  max_years_required: 3
+  max_years_required: 1
 
   # Skills are auto-detected from your resume. Add any it misses here, or drop noisy ones.
-  extra_skills: []
-  ignore_skills: []
+  extra_skills: [shopify, liquid, websocket, jwt, gsap, rbac, next.js, express.js, tailwind css]
+  ignore_skills: [go, marketing, b2b]   # "go" came from "go-live" in the resume
 
   # 0–100. Lower = more jobs, higher = stricter
-  min_score: 40
+  min_score: 45
 
 sources:
   yc:
