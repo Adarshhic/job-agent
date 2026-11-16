@@ -1,0 +1,217 @@
+# Extra companies to check every day (besides YC and Product Hunt).
+# One per line:   Company name | website
+# The bot opens the website, finds its careers page and job board (Lever, Greenhouse,
+# Ashby, Workable, Recruitee, SmartRecruiters, Breezy) and remembers it.
+# Add any startup you like — e.g. from Wellfound, LinkedIn, Inc42, YourStory, VC portfolio pages.
+
+# --- Indian startups: fintech
+Razorpay | https://razorpay.com
+CRED | https://cred.club
+Groww | https://groww.in
+Zerodha | https://zerodha.com
+PhonePe | https://www.phonepe.com
+Jupiter | https://jupiter.money
+Fi Money | https://fi.money
+Slice | https://www.sliceit.com
+Setu | https://setu.co
+Juspay | https://juspay.in
+Cashfree | https://www.cashfree.com
+Open | https://open.money
+Smallcase | https://www.smallcase.com
+Zeta | https://www.zeta.tech
+M2P Fintech | https://m2pfintech.com
+Perfios | https://www.perfios.com
+Signzy | https://www.signzy.com
+Jar | https://www.myjar.app
+INDmoney | https://www.indmoney.com
+Kuvera | https://kuvera.in
+Scripbox | https://scripbox.com
+Dhan | https://dhan.co
+Paytm | https://paytm.com
+Navi | https://navi.com
+OneCard | https://www.getonecard.app
+Uni Cards | https://www.uni.club
+Rupeek | https://rupeek.com
+KreditBee | https://www.kreditbee.in
+Fampay | https://famapp.in
+Decentro | https://decentro.tech
+Hyperface | https://www.hyperface.co
+Riskcovry | https://www.riskcovry.com
+Acko | https://www.acko.com
+Digit Insurance | https://www.godigit.com
+Plum | https://www.plumhq.com
+Onsurity | https://www.onsurity.com
+
+# --- Indian startups: SaaS / dev tools / AI
+Postman | https://www.postman.com
+BrowserStack | https://www.browserstack.com
+Freshworks | https://www.freshworks.com
+Chargebee | https://www.chargebee.com
+Hasura | https://hasura.io
+Atlan | https://atlan.com
+LambdaTest | https://www.lambdatest.com
+Whatfix | https://whatfix.com
+Darwinbox | https://darwinbox.com
+Leena AI | https://leena.ai
+Yellow.ai | https://yellow.ai
+Haptik | https://www.haptik.ai
+Gupshup | https://www.gupshup.io
+Exotel | https://exotel.com
+MoEngage | https://www.moengage.com
+CleverTap | https://clevertap.com
+WebEngage | https://webengage.com
+Netcore Cloud | https://netcorecloud.com
+Zoho | https://www.zoho.com
+Sprinklr | https://www.sprinklr.com
+Innovaccer | https://innovaccer.com
+Uniphore | https://www.uniphore.com
+Observe.AI | https://www.observe.ai
+Sarvam AI | https://www.sarvam.ai
+Krutrim | https://www.olakrutrim.com
+Rocketlane | https://www.rocketlane.com
+Zluri | https://www.zluri.com
+SpotDraft | https://www.spotdraft.com
+Hevo Data | https://hevodata.com
+Appsmith | https://www.appsmith.com
+ToolJet | https://www.tooljet.com
+SigNoz | https://signoz.io
+Middleware | https://middleware.io
+Keka | https://www.keka.com
+Superops | https://superops.com
+Zenduty | https://www.zenduty.com
+Plivo | https://www.plivo.com
+Ozonetel | https://ozonetel.com
+Kapture CX | https://www.kapturecx.com
+DeepSource | https://deepsource.com
+Gan.ai | https://gan.ai
+Rephrase.ai | https://www.rephrase.ai
+Wingify (VWO) | https://wingify.com
+Capillary | https://www.capillarytech.com
+Mindtickle | https://www.mindtickle.com
+Amagi | https://www.amagi.com
+Icertis | https://www.icertis.com
+Nanonets | https://nanonets.com
+Composio | https://composio.dev
+Dyte | https://dyte.io
+100ms | https://www.100ms.live
+Fyle | https://www.fylehq.com
+Clear (ClearTax) | https://clear.in
+Zoko | https://www.zoko.io
+Interakt | https://www.interakt.shop
+Shiprocket | https://www.shiprocket.in
+GoKwik | https://www.gokwik.co
+Dukaan | https://mydukaan.io
+Bikayi | https://bikayi.com
+
+# --- Indian startups: consumer / commerce / logistics
+Zepto | https://www.zeptonow.com
+Swiggy | https://www.swiggy.com
+Zomato | https://www.zomato.com
+Meesho | https://www.meesho.com
+Nykaa | https://www.nykaa.com
+Lenskart | https://www.lenskart.com
+Urban Company | https://www.urbancompany.com
+Dunzo | https://www.dunzo.com
+Rapido | https://www.rapido.bike
+Ola | https://www.olacabs.com
+Delhivery | https://www.delhivery.com
+Porter | https://porter.in
+Licious | https://www.licious.in
+Country Delight | https://www.countrydelight.in
+boAt | https://www.boat-lifestyle.com
+Mamaearth | https://mamaearth.in
+Sugar Cosmetics | https://in.sugarcosmetics.com
+Bewakoof | https://www.bewakoof.com
+Pocket FM | https://www.pocketfm.com
+Kuku FM | https://kukufm.com
+ShareChat | https://sharechat.com
+Dream11 | https://www.dream11.com
+MPL | https://www.mpl.live
+Games24x7 | https://www.games24x7.com
+Winzo | https://www.winzogames.com
+Cars24 | https://www.cars24.com
+Spinny | https://www.spinny.com
+CarDekho | https://www.cardekho.com
+NoBroker | https://www.nobroker.in
+Housing.com | https://housing.com
+Udaan | https://udaan.com
+Jumbotail | https://jumbotail.com
+DealShare | https://www.dealshare.in
+Blinkit | https://blinkit.com
+Rebel Foods | https://www.rebelfoods.com
+Ather Energy | https://www.atherenergy.com
+Ultraviolette | https://www.ultraviolette.com
+Yulu | https://www.yulu.bike
+BluSmart | https://blu-smart.com
+Ixigo | https://www.ixigo.com
+Zoomcar | https://www.zoomcar.com
+OYO | https://www.oyorooms.com
+
+# --- Indian startups: edtech / health / HR
+PhysicsWallah | https://www.pw.live
+Unacademy | https://unacademy.com
+upGrad | https://www.upgrad.com
+Scaler | https://www.scaler.com
+Masai School | https://www.masaischool.com
+Classplus | https://classplusapp.com
+Teachmint | https://www.teachmint.com
+LeadSquared | https://www.leadsquared.com
+Practo | https://www.practo.com
+PharmEasy | https://pharmeasy.in
+Tata 1mg | https://www.1mg.com
+HealthifyMe | https://www.healthifyme.com
+Cult.fit | https://www.cult.fit
+Pristyn Care | https://www.pristyncare.com
+Eka Care | https://www.eka.care
+Apna | https://apna.co
+Instahyre | https://www.instahyre.com
+Cutshort | https://cutshort.io
+Internshala | https://internshala.com
+Unstop | https://unstop.com
+Springworks | https://www.springworks.in
+Pazcare | https://www.pazcare.com
+
+# --- Global startups that often hire remote / in India
+Supabase | https://supabase.com
+PostHog | https://posthog.com
+Vercel | https://vercel.com
+Netlify | https://www.netlify.com
+GitLab | https://about.gitlab.com
+Automattic | https://automattic.com
+Zapier | https://zapier.com
+Doist | https://doist.com
+Hotjar | https://www.hotjar.com
+Toggl | https://toggl.com
+Remote | https://remote.com
+Deel | https://www.deel.com
+Oyster | https://www.oysterhr.com
+Canonical | https://canonical.com
+Sourcegraph | https://sourcegraph.com
+Appwrite | https://appwrite.io
+Directus | https://directus.io
+Strapi | https://strapi.io
+Cal.com | https://cal.com
+Hashnode | https://hashnode.com
+Airbyte | https://airbyte.com
+n8n | https://n8n.io
+Clerk | https://clerk.com
+Neon | https://neon.tech
+Turso | https://turso.tech
+Railway | https://railway.com
+Render | https://render.com
+Linear | https://linear.app
+Raycast | https://www.raycast.com
+Replit | https://replit.com
+Grafana Labs | https://grafana.com
+Elastic | https://www.elastic.co
+MongoDB | https://www.mongodb.com
+Redis | https://redis.io
+Shopify | https://www.shopify.com
+Atlassian | https://www.atlassian.com
+Canva | https://www.canva.com
+Stripe | https://stripe.com
+Plaid | https://plaid.com
+Rippling | https://www.rippling.com
+Gojek | https://www.gojek.io
+Grab | https://www.grab.careers
+Agoda | https://www.agoda.com

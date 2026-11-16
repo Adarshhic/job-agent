@@ -93,7 +93,9 @@ def parse_dt(v) -> datetime | None:
         if isinstance(v, (int, float)):
             v = v / 1000 if v > 1e12 else v
             return datetime.fromtimestamp(v, tz=timezone.utc)
-        s = str(v).replace("Z", "+00:00")
+        s = str(v).strip().replace("Z", "+00:00").replace(" UTC", "+00:00")
+        if re.fullmatch(r"\d{10}(\.\d+)?", s):
+            return datetime.fromtimestamp(float(s), tz=timezone.utc)
         d = datetime.fromisoformat(s)
         return d if d.tzinfo else d.replace(tzinfo=timezone.utc)
     except Exception:
@@ -113,9 +115,11 @@ def save_json(p: Path, data):
 
 
 # ----------------------------------------------------------------------------
-# Source: YC hiring companies -> Ashby / Greenhouse / Lever public boards
+# Company job boards (Ashby, Greenhouse, Lever, Workable, Recruitee,
+# SmartRecruiters, Breezy) for companies from YC, companies.txt and Product Hunt
 # ----------------------------------------------------------------------------
 YC_HIRING_URL = "https://yc-oss.github.io/api/companies/hiring.json"
+COMPANIES_FILE = ROOT / "companies.txt"
 
 
 def _slug_candidates(c: dict) -> list[str]:
@@ -125,8 +129,7 @@ def _slug_candidates(c: dict) -> list[str]:
     name = (c.get("name") or "").lower()
     cands.append(re.sub(r"[^a-z0-9]", "", name))
     cands.append(re.sub(r"[^a-z0-9]+", "-", name).strip("-"))
-    site = c.get("website") or ""
-    m = re.search(r"https?://(?:www\.)?([^/.]+)", site)
+    m = re.search(r"https?://(?:www\.)?([^/.]+)", c.get("website") or "")
     if m:
         cands.append(m.group(1).lower())
     out = []
@@ -136,124 +139,315 @@ def _slug_candidates(c: dict) -> list[str]:
     return out
 
 
-def _fetch_ashby(slug: str):
+# --- fetchers: return a list of raw postings, or None if the board doesn't exist
+def _fetch_ashby(slug):
     d = get_json(f"https://api.ashbyhq.com/posting-api/job-board/{slug}", timeout=10)
-    jobs = d.get("jobs")
-    return jobs if isinstance(jobs, list) else None
+    return d.get("jobs") if isinstance(d.get("jobs"), list) else None
 
 
-def _fetch_greenhouse(slug: str):
+def _fetch_greenhouse(slug):
     d = get_json(f"https://boards-api.greenhouse.io/v1/boards/{slug}/jobs?content=true", timeout=10)
-    jobs = d.get("jobs")
-    return jobs if isinstance(jobs, list) else None
+    return d.get("jobs") if isinstance(d.get("jobs"), list) else None
 
 
-def _fetch_lever(slug: str):
+def _fetch_lever(slug):
     d = get_json(f"https://api.lever.co/v0/postings/{slug}?mode=json", timeout=10)
     return d if isinstance(d, list) else None
 
 
-ATS_FETCHERS = {"ashby": _fetch_ashby, "greenhouse": _fetch_greenhouse, "lever": _fetch_lever}
+def _fetch_workable(slug):
+    try:
+        d = get_json(f"https://apply.workable.com/api/v1/widget/accounts/{slug}?details=true", timeout=10)
+        if isinstance(d.get("jobs"), list):
+            return d["jobs"]
+    except Exception:
+        pass
+    r = requests.post(f"https://apply.workable.com/api/v3/accounts/{slug}/jobs", headers=UA, timeout=10,
+                      json={"query": "", "location": [], "department": [], "worktype": [], "remote": []})
+    r.raise_for_status()
+    d = r.json()
+    return [dict(j, _v3=True) for j in d.get("results", [])] if isinstance(d.get("results"), list) else None
+
+
+def _fetch_recruitee(slug):
+    d = get_json(f"https://{slug}.recruitee.com/api/offers/", timeout=10)
+    return d.get("offers") if isinstance(d.get("offers"), list) else None
+
+
+def _fetch_smartrecruiters(slug):
+    d = get_json(f"https://api.smartrecruiters.com/v1/companies/{slug}/postings?limit=100", timeout=10)
+    content = d.get("content")
+    return [dict(j, _slug=slug) for j in content] if isinstance(content, list) and d.get("totalFound", 1) else None
+
+
+def _fetch_breezy(slug):
+    d = get_json(f"https://{slug}.breezy.hr/json", timeout=10)
+    return d if isinstance(d, list) else None
+
+
+ATS_FETCHERS = {
+    "ashby": _fetch_ashby, "greenhouse": _fetch_greenhouse, "lever": _fetch_lever,
+    "workable": _fetch_workable, "recruitee": _fetch_recruitee,
+    "smartrecruiters": _fetch_smartrecruiters, "breezy": _fetch_breezy,
+}
+GUESSABLE = ("ashby", "greenhouse", "lever")   # cheap to guess by company name
+
+ATS_PATTERNS = [
+    ("ashby", r"jobs\.ashbyhq\.com/([A-Za-z0-9._%-]+)"),
+    ("greenhouse", r"(?:boards|job-boards)(?:\.eu)?\.greenhouse\.io/(?:embed/job_board(?:/js)?\?for=)?([A-Za-z0-9_-]+)"),
+    ("lever", r"jobs\.(?:eu\.)?lever\.co/([A-Za-z0-9._-]+)"),
+    ("workable", r"apply\.workable\.com/([A-Za-z0-9_-]+)"),
+    ("workable", r"([a-z0-9-]+)\.workable\.com"),
+    ("recruitee", r"([a-z0-9-]+)\.recruitee\.com"),
+    ("smartrecruiters", r"(?:jobs|careers)\.smartrecruiters\.com/([A-Za-z0-9_-]+)"),
+    ("breezy", r"([a-z0-9-]+)\.breezy\.hr"),
+]
+BAD_SLUGS = {"embed", "api", "www", "js", "jobs", "j", "v1", "apply", "careers", "app", "static", "assets", "cdn"}
+
+
+def detect_ats(html_text: str) -> tuple[str, str] | None:
+    for ats, pat in ATS_PATTERNS:
+        for m in re.finditer(pat, html_text, re.I):
+            slug = m.group(1).strip(".").split("?")[0]
+            if slug.lower() not in BAD_SLUGS and len(slug) > 1:
+                return ats, slug
+    return None
+
+
+def scan_website(url: str) -> tuple[str, str] | None:
+    """Open a company's site (and its careers page) and look for a job-board link."""
+    if not url:
+        return None
+    if not url.startswith("http"):
+        url = "https://" + url
+    try:
+        r = requests.get(url, headers=UA, timeout=10, allow_redirects=True)
+    except Exception:
+        return None
+    base = re.match(r"https?://[^/]+", r.url).group(0) if r.ok else re.match(r"https?://[^/]+", url).group(0)
+    text = r.text[:600_000] if r.ok else ""
+    hit = detect_ats(text)
+    if hit:
+        return hit
+    # links on the homepage that look like a careers page
+    links = []
+    for href in re.findall(r'href=["\']([^"\'#]+)["\']', text, re.I):
+        if re.search(r"career|jobs|join|hiring|work-with-us|openings", href, re.I):
+            full = href if href.startswith("http") else base + "/" + href.lstrip("/")
+            if full not in links:
+                links.append(full)
+    for path in ("/careers", "/jobs"):
+        if base + path not in links:
+            links.append(base + path)
+    for link in links[:4]:
+        try:
+            rr = requests.get(link, headers=UA, timeout=10, allow_redirects=True)
+        except Exception:
+            continue
+        hit = detect_ats(rr.url) or (detect_ats(rr.text[:600_000]) if rr.ok else None)
+        if hit:
+            return hit
+    return None
 
 
 def _to_jobs(ats: str, raw: list, company: dict) -> list[Job]:
-    name, batch = company.get("name", ""), company.get("batch", "")
+    name, extra = company.get("name", ""), company.get("extra", "")
+    label = {"ashby": "Ashby", "greenhouse": "Greenhouse", "lever": "Lever", "workable": "Workable",
+             "recruitee": "Recruitee", "smartrecruiters": "SmartRecruiters", "breezy": "Breezy"}[ats]
+    src = f"{company.get('origin', 'Startup')} · {label}"
     out = []
     for j in raw:
         try:
             if ats == "ashby":
                 if j.get("isListed") is False:
                     continue
-                out.append(Job("YC · Ashby", name, j.get("title", ""), j.get("jobUrl", ""),
-                               j.get("location", ""), parse_dt(j.get("publishedAt")),
+                out.append(Job(src, name, j.get("title", ""), j.get("jobUrl", ""), j.get("location", ""),
+                               parse_dt(j.get("publishedAt")),
                                j.get("descriptionPlain") or strip_html(j.get("descriptionHtml")),
-                               bool(j.get("isRemote")), batch))
+                               bool(j.get("isRemote")), extra))
             elif ats == "greenhouse":
-                out.append(Job("YC · Greenhouse", name, j.get("title", ""), j.get("absolute_url", ""),
+                out.append(Job(src, name, j.get("title", ""), j.get("absolute_url", ""),
                                (j.get("location") or {}).get("name", ""),
                                parse_dt(j.get("first_published") or j.get("updated_at")),
-                               strip_html(j.get("content")), False, batch))
+                               strip_html(j.get("content")), False, extra))
             elif ats == "lever":
                 cat = j.get("categories") or {}
-                out.append(Job("YC · Lever", name, j.get("text", ""), j.get("hostedUrl", ""),
-                               cat.get("location", ""), parse_dt(j.get("createdAt")),
+                out.append(Job(src, name, j.get("text", ""), j.get("hostedUrl", ""), cat.get("location", ""),
+                               parse_dt(j.get("createdAt")),
                                j.get("descriptionPlain") or strip_html(j.get("description")),
-                               (j.get("workplaceType") == "remote"), batch))
+                               j.get("workplaceType") == "remote", extra))
+            elif ats == "workable":
+                if j.get("_v3"):
+                    loc = j.get("location") or {}
+                    out.append(Job(src, name, j.get("title", ""),
+                                   f"https://apply.workable.com/{company.get('board')}/j/{j.get('shortcode')}/",
+                                   ", ".join(x for x in (loc.get("city"), loc.get("country")) if x),
+                                   parse_dt(j.get("published")), "", bool(j.get("remote")), extra))
+                else:
+                    out.append(Job(src, name, j.get("title", ""), j.get("url") or j.get("shortlink", ""),
+                                   ", ".join(x for x in (j.get("city"), j.get("country")) if x),
+                                   parse_dt(j.get("published_on") or j.get("created_at")),
+                                   strip_html(j.get("description")), bool(j.get("telecommuting")), extra))
+            elif ats == "recruitee":
+                out.append(Job(src, name, j.get("title", ""), j.get("careers_url", ""),
+                               j.get("location") or ", ".join(x for x in (j.get("city"), j.get("country")) if x),
+                               parse_dt(j.get("published_at") or j.get("created_at")),
+                               strip_html((j.get("description") or "") + (j.get("requirements") or "")),
+                               bool(j.get("remote")), extra))
+            elif ats == "smartrecruiters":
+                loc = j.get("location") or {}
+                out.append(Job(src, name, j.get("name", ""),
+                               f"https://jobs.smartrecruiters.com/{j.get('_slug')}/{j.get('id')}",
+                               loc.get("fullLocation") or ", ".join(x for x in (loc.get("city"), loc.get("country")) if x),
+                               parse_dt(j.get("releasedDate")), "", bool(loc.get("remote")), extra))
+            elif ats == "breezy":
+                loc = j.get("location") or {}
+                out.append(Job(src, name, j.get("name", ""), j.get("url", ""), loc.get("name", ""),
+                               parse_dt(j.get("published_date")), "", bool(loc.get("is_remote")), extra))
         except Exception:
             continue
     return out
 
 
-def _discover_and_fetch(company: dict, cache: dict) -> tuple[str, dict | None, list[Job]]:
-    """Return (cache_key, cache_entry, jobs)."""
-    key = company.get("slug") or company.get("name")
-    entry = cache.get(key)
-    # Known board: fetch directly
-    if entry and entry.get("ats"):
-        try:
-            raw = ATS_FETCHERS[entry["ats"]](entry["board"])
-            if raw is not None:
-                return key, entry, _to_jobs(entry["ats"], raw, company)
-        except Exception:
-            pass  # board may have moved; fall through to rediscover
-    # Known-missing and checked recently: skip
-    if entry and not entry.get("ats"):
+def _try_board(ats: str, slug: str):
+    try:
+        raw = ATS_FETCHERS[ats](slug)
+    except Exception:
+        return None
+    if raw is None or (ats in ("lever", "breezy", "smartrecruiters") and len(raw) == 0):
+        return None
+    return raw
+
+
+def _discover_and_fetch(company: dict, cache: dict, stats: dict) -> tuple[str, dict, list[Job]]:
+    key = company["key"]
+    entry = cache.get(key) or {}
+    # 1) known board
+    if entry.get("ats"):
+        raw = _try_board(entry["ats"], entry["board"])
+        if raw is not None:
+            return key, entry, _to_jobs(entry["ats"], raw, dict(company, board=entry["board"]))
+    # 2) checked recently and nothing found
+    if entry and not entry.get("ats") and entry.get("v") == 2:
         checked = parse_dt(entry.get("checked"))
         if checked and NOW - checked < timedelta(days=14):
             return key, entry, []
-    # Discover
-    for slug in _slug_candidates(company):
-        for ats, fn in ATS_FETCHERS.items():
-            try:
-                raw = fn(slug)
-            except Exception:
-                continue
-            if raw is not None and (ats != "lever" or len(raw) > 0):
-                new = {"ats": ats, "board": slug, "checked": NOW.isoformat()}
-                return key, new, _to_jobs(ats, raw, company)
-    return key, {"ats": None, "checked": NOW.isoformat()}, []
+    # 3) guess the board from the company name (YC / list companies)
+    if company.get("guess", True) and not entry:
+        for slug in _slug_candidates(company):
+            for ats in GUESSABLE:
+                raw = _try_board(ats, slug)
+                if raw is not None:
+                    stats["guessed"] = stats.get("guessed", 0) + 1
+                    new = {"ats": ats, "board": slug, "checked": NOW.isoformat(), "how": "guess", "v": 2}
+                    return key, new, _to_jobs(ats, raw, dict(company, board=slug))
+    # 4) read the company's website / careers page
+    hit = scan_website(company.get("website", ""))
+    if hit:
+        ats, slug = hit
+        raw = _try_board(ats, slug)
+        if raw is not None:
+            stats["from_website"] = stats.get("from_website", 0) + 1
+            new = {"ats": ats, "board": slug, "checked": NOW.isoformat(), "how": "website", "v": 2}
+            return key, new, _to_jobs(ats, raw, dict(company, board=slug))
+    return key, {"ats": None, "checked": NOW.isoformat(), "v": 2}, []
 
 
-def source_yc(cfg: dict) -> list[Job]:
+def companies_yc(cfg: dict) -> list[dict]:
     ycfg = cfg.get("sources", {}).get("yc", {})
     if not ycfg.get("enabled", True):
         return []
-    companies = get_json(YC_HIRING_URL, timeout=60)
-    companies = [c for c in companies if c.get("status", "Active") in ("Active", "Public")]
-    # optional filters to keep it fast / relevant
+    cs = get_json(YC_HIRING_URL, timeout=60)
+    cs = [c for c in cs if c.get("status", "Active") in ("Active", "Public")]
     regions = [r.lower() for r in ycfg.get("regions", [])]
     if regions:
-        companies = [c for c in companies
-                     if any(r in " ".join(c.get("regions", []) + [c.get("all_locations", "")]).lower()
-                            for r in regions)]
+        cs = [c for c in cs if any(r in " ".join(c.get("regions", []) + [c.get("all_locations", "")]).lower() for r in regions)]
     industries = [i.lower() for i in ycfg.get("industries", [])]
     if industries:
-        companies = [c for c in companies
-                     if any(i in " ".join(c.get("industries", []) + c.get("tags", [])).lower()
-                            for i in industries)]
-    max_c = ycfg.get("max_companies", 0)
-    if max_c:
-        companies = companies[:max_c]
-    log(f"YC: checking {len(companies)} hiring companies")
+        cs = [c for c in cs if any(i in " ".join(c.get("industries", []) + c.get("tags", [])).lower() for i in industries)]
+    out = [{"key": c.get("slug") or c.get("name"), "name": c.get("name", ""), "slug": c.get("slug"),
+            "website": c.get("website", ""), "extra": c.get("batch", ""), "origin": "YC"} for c in cs]
+    return out[: ycfg.get("max_companies") or None]
+
+
+def companies_from_file(cfg: dict) -> list[dict]:
+    if not cfg.get("sources", {}).get("company_list", {}).get("enabled", True) or not COMPANIES_FILE.exists():
+        return []
+    out = []
+    for line in COMPANIES_FILE.read_text().splitlines():
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        parts = [p.strip() for p in line.split("|")]
+        name, site = parts[0], (parts[1] if len(parts) > 1 else "")
+        out.append({"key": "list:" + name.lower(), "name": name, "website": site, "origin": "Startup"})
+    return out
+
+
+def companies_producthunt(cfg: dict) -> list[dict]:
+    pcfg = cfg.get("sources", {}).get("producthunt", {})
+    token = os.getenv("PRODUCTHUNT_TOKEN")
+    if not pcfg.get("enabled", True) or not token:
+        return []
+    after = (NOW - timedelta(days=pcfg.get("days", 30))).isoformat()
+    q = """query($after: DateTime, $cursor: String) {
+      posts(order: NEWEST, postedAfter: $after, first: 20, after: $cursor) {
+        pageInfo { hasNextPage endCursor }
+        edges { node { name website } } } }"""
+    out, cursor = [], None
+    for _ in range(pcfg.get("max_pages", 25)):
+        r = requests.post("https://api.producthunt.com/v2/api/graphql", timeout=30,
+                          headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json", **UA},
+                          json={"query": q, "variables": {"after": after, "cursor": cursor}})
+        r.raise_for_status()
+        posts = r.json()["data"]["posts"]
+        for e in posts["edges"]:
+            n = e["node"]
+            out.append({"key": "ph:" + n["name"].lower(), "name": n["name"], "website": n.get("website", ""),
+                        "origin": "Product Hunt", "guess": False})
+        if not posts["pageInfo"]["hasNextPage"]:
+            break
+        cursor = posts["pageInfo"]["endCursor"]
+    return out
+
+
+def source_company_boards(cfg: dict, stats_out: dict) -> list[Job]:
+    companies, counts = [], {}
+    for name, fn in (("YC", companies_yc), ("Startup list", companies_from_file), ("Product Hunt", companies_producthunt)):
+        try:
+            cs = fn(cfg)
+            counts[name] = len(cs)
+            companies.extend(cs)
+        except Exception as e:
+            log(f"!! company source {name} failed: {e}")
+    log("Companies to check: " + ", ".join(f"{k} {v}" for k, v in counts.items()))
 
     cache = load_json(ATS_CACHE_FILE, {})
     jobs: list[Job] = []
-    with ThreadPoolExecutor(max_workers=ycfg.get("threads", 24)) as ex:
-        futs = [ex.submit(_discover_and_fetch, c, cache) for c in companies]
+    found: dict = {}
+    threads = cfg.get("sources", {}).get("yc", {}).get("threads", 32)
+    with ThreadPoolExecutor(max_workers=threads) as ex:
+        futs = [ex.submit(_discover_and_fetch, c, cache, found) for c in companies]
         for i, f in enumerate(as_completed(futs), 1):
             try:
                 key, entry, js = f.result()
-                if entry is not None:
-                    cache[key] = entry
+                cache[key] = entry
                 jobs.extend(js)
             except Exception as e:
-                log("YC worker error:", e)
-            if i % 200 == 0:
-                log(f"  YC progress {i}/{len(companies)}  jobs so far: {len(jobs)}")
+                log("board worker error:", e)
+            if i % 300 == 0:
+                log(f"  progress {i}/{len(companies)} companies · {len(jobs)} jobs")
     save_json(ATS_CACHE_FILE, cache)
-    found = sum(1 for v in cache.values() if v.get("ats"))
-    log(f"YC: {found} companies with public boards, {len(jobs)} total open jobs")
+    by_ats: dict = {}
+    for v in cache.values():
+        if v.get("ats"):
+            by_ats[v["ats"]] = by_ats.get(v["ats"], 0) + 1
+    log(f"Job boards known: {sum(by_ats.values())} ({', '.join(f'{k} {v}' for k, v in sorted(by_ats.items()))}); "
+        f"new this run: {found}")
+    for name in counts:
+        stats_out[name + " cos"] = counts[name]
     return jobs
+
 
 
 # ----------------------------------------------------------------------------
@@ -341,6 +535,85 @@ def source_remotive(cfg: dict) -> list[Job]:
                            True))
     log(f"Remotive: {len(out)} jobs")
     return out
+
+
+def source_himalayas(cfg: dict, since: datetime) -> list[Job]:
+    hcfg = cfg.get("sources", {}).get("himalayas", {})
+    if not hcfg.get("enabled", True):
+        return []
+    out = []
+    for page in range(hcfg.get("max_pages", 15)):
+        d = get_json(f"https://himalayas.app/jobs/api?limit=20&offset={page * 20}", timeout=30)
+        jobs = d.get("jobs") or []
+        for j in jobs:
+            locs = j.get("locationRestrictions") or []
+            locs = [l if isinstance(l, str) else (l.get("name") or "") for l in locs]
+            out.append(Job("Himalayas", j.get("companyName", ""), j.get("title", ""),
+                           j.get("applicationLink") or j.get("guid", ""),
+                           ", ".join(locs) if locs else "Remote, worldwide",
+                           parse_dt(j.get("pubDate")),
+                           strip_html(j.get("description") or j.get("excerpt")), True))
+        if not jobs or (jobs and (parse_dt(jobs[-1].get("pubDate")) or NOW) < since):
+            break
+    log(f"Himalayas: {len(out)} jobs")
+    return out
+
+
+def source_jobicy(cfg: dict) -> list[Job]:
+    if not cfg.get("sources", {}).get("jobicy", {}).get("enabled", True):
+        return []
+    d = get_json("https://jobicy.com/api/v2/remote-jobs?count=100", timeout=30)
+    out = []
+    for j in d.get("jobs", []):
+        out.append(Job("Jobicy", j.get("companyName", ""), html.unescape(j.get("jobTitle", "")), j.get("url", ""),
+                       j.get("jobGeo") or "Remote", parse_dt(j.get("pubDate")),
+                       strip_html(j.get("jobDescription") or j.get("jobExcerpt")), True))
+    log(f"Jobicy: {len(out)} jobs")
+    return out
+
+
+def source_arbeitnow(cfg: dict) -> list[Job]:
+    if not cfg.get("sources", {}).get("arbeitnow", {}).get("enabled", True):
+        return []
+    out = []
+    for page in (1, 2, 3):
+        d = get_json(f"https://www.arbeitnow.com/api/job-board-api?page={page}", timeout=30)
+        for j in d.get("data", []):
+            out.append(Job("Arbeitnow", j.get("company_name", ""), j.get("title", ""), j.get("url", ""),
+                           j.get("location") or ("Remote" if j.get("remote") else ""), parse_dt(j.get("created_at")),
+                           strip_html(j.get("description")) + " " + " ".join(j.get("tags") or []),
+                           bool(j.get("remote"))))
+    log(f"Arbeitnow: {len(out)} jobs")
+    return out
+
+
+def source_weworkremotely(cfg: dict) -> list[Job]:
+    if not cfg.get("sources", {}).get("weworkremotely", {}).get("enabled", True):
+        return []
+    import xml.etree.ElementTree as ET
+    out = []
+    for cat in ("remote-full-stack-programming-jobs", "remote-back-end-programming-jobs",
+                "remote-front-end-programming-jobs"):
+        r = requests.get(f"https://weworkremotely.com/categories/{cat}.rss", headers=UA, timeout=30)
+        r.raise_for_status()
+        root = ET.fromstring(r.content)
+        for it in root.iter("item"):
+            t = (it.findtext("title") or "")
+            company, _, title = t.partition(":")
+            out.append(Job("WeWorkRemotely", company.strip(), (title or t).strip(), it.findtext("link") or "",
+                           it.findtext("region") or "Remote", parse_dt_rss(it.findtext("pubDate")),
+                           strip_html(it.findtext("description")), True))
+    log(f"WeWorkRemotely: {len(out)} jobs")
+    return out
+
+
+def parse_dt_rss(v):
+    from email.utils import parsedate_to_datetime
+    try:
+        return parsedate_to_datetime(v)
+    except Exception:
+        return None
+
 
 
 # ----------------------------------------------------------------------------
@@ -486,22 +759,77 @@ class Matcher:
 
 
 # ----------------------------------------------------------------------------
+# Optional: Gemini re-ranking (free tier). Set a GEMINI_API_KEY secret to turn on.
+# ----------------------------------------------------------------------------
+def gemini_rerank(cfg: dict, jobs: list[Job], resume: str) -> list[Job]:
+    key = os.getenv("GEMINI_API_KEY")
+    gcfg = cfg.get("gemini", {})
+    if not key or not jobs or not gcfg.get("enabled", True):
+        return jobs
+    model = gcfg.get("model", "gemini-2.5-flash")
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={key}"
+    profile = cfg.get("gemini", {}).get("about_me", "")
+    rated = 0
+    for i in range(0, len(jobs), 15):
+        batch = jobs[i:i + 15]
+        listing = "\n\n".join(
+            f"ID {n}: {j.title} at {j.company} | location: {j.location or 'n/a'} | "
+            f"{' '.join(j.description.split())[:700]}" for n, j in enumerate(batch))
+        prompt = (
+            "You are screening startup job listings for one candidate. Rate how well each job fits the "
+            "candidate from 0 to 100. Consider: role and seniority fit (the candidate is a student / early-career), "
+            "skills overlap, and whether the candidate can actually work there given location or remote "
+            "restrictions. Be strict about location and seniority.\n\n"
+            f"Candidate notes: {profile}\n\nResume:\n{resume[:3500]}\n\nJobs:\n{listing}\n\n"
+            'Return JSON only: [{"id": <ID>, "score": <0-100>, "reason": "<max 12 words>"}]')
+        try:
+            r = requests.post(url, timeout=60, json={
+                "contents": [{"parts": [{"text": prompt}]}],
+                "generationConfig": {"responseMimeType": "application/json", "temperature": 0}})
+            r.raise_for_status()
+            text = r.json()["candidates"][0]["content"]["parts"][0]["text"]
+            for row in json.loads(text):
+                n = int(row["id"])
+                if 0 <= n < len(batch):
+                    j = batch[n]
+                    ai = float(row["score"])
+                    j.score = round(0.4 * j.score + 0.6 * ai, 1)
+                    j.reasons.insert(0, f"AI {ai:.0f}: {row.get('reason', '')}")
+                    rated += 1
+        except Exception as e:
+            log("Gemini batch failed:", str(e)[:200])
+        time.sleep(gcfg.get("pause_seconds", 5))   # stay under free-tier rate limits
+    log(f"Gemini re-ranked {rated} jobs")
+    return jobs
+
+
+
+# ----------------------------------------------------------------------------
 # Notifications
 # ----------------------------------------------------------------------------
-def render_markdown(jobs: list[Job], stats: dict) -> str:
+def _job_lines(j: Job) -> list[str]:
+    when = j.posted.strftime("%d %b") if j.posted else "?"
+    tag = f" ({j.extra})" if j.extra else ""
+    out = [f"### [{j.title}]({j.url}) — {j.company}{tag}",
+           f"**Score {j.score:.0f}** · {j.location or 'n/a'} · posted {when} · _{j.source}_  "]
+    if j.reasons:
+        out.append("Why: " + " · ".join(j.reasons))
+    out.append("")
+    return out
+
+
+def render_markdown(jobs: list[Job], maybe: list[Job], stats: dict) -> str:
     d = NOW.astimezone().strftime("%a %d %b %Y")
     lines = [f"# 🚀 {len(jobs)} new startup jobs matching your resume — {d}", ""]
     lines.append("Scanned: " + ", ".join(f"{k} {v}" for k, v in stats.items()) + "\n")
     for j in jobs:
-        when = j.posted.strftime("%d %b") if j.posted else "?"
-        tag = f" ({j.extra})" if j.extra else ""
-        lines.append(f"### [{j.title}]({j.url}) — {j.company}{tag}")
-        lines.append(f"**Score {j.score:.0f}** · {j.location or 'n/a'} · posted {when} · _{j.source}_  ")
-        if j.reasons:
-            lines.append("Why: " + " · ".join(j.reasons))
-        lines.append("")
+        lines += _job_lines(j)
     if not jobs:
-        lines.append("_No new matches today._")
+        lines.append("_No strong matches today._\n")
+    if maybe:
+        lines += ["---", f"## 🤔 Maybe ({len(maybe)}) — weaker matches worth a glance", ""]
+        for j in maybe:
+            lines += _job_lines(j)
     return "\n".join(lines)
 
 
@@ -558,20 +886,26 @@ def notify_telegram(jobs: list[Job]):
 # ----------------------------------------------------------------------------
 def main():
     cfg = yaml.safe_load((ROOT / "config.yaml").read_text()) or {}
+    dry = bool(os.getenv("DRY_RUN"))
     seen: dict = load_json(SEEN_FILE, {})
     lookback = cfg.get("lookback_days", 2) if seen else cfg.get("first_run_lookback_days", 14)
     since = NOW - timedelta(days=lookback)
-    log(f"Looking for jobs posted in the last {lookback} days")
-    matcher = Matcher(cfg, load_resume())
+    log(f"Looking for jobs posted in the last {lookback} days" + (" (DRY RUN)" if dry else ""))
+    resume = load_resume()
+    matcher = Matcher(cfg, resume)
 
     all_jobs: list[Job] = []
     stats = {}
     sources = [
-        ("YC boards", lambda: source_yc(cfg)),
+        ("Startup boards", lambda: source_company_boards(cfg, stats)),
         ("HN Jobs", lambda: source_hn_jobs(cfg, since)),
         ("HN Who's Hiring", lambda: source_hn_whoishiring(cfg, since)),
         ("RemoteOK", lambda: source_remoteok(cfg)),
         ("Remotive", lambda: source_remotive(cfg)),
+        ("Himalayas", lambda: source_himalayas(cfg, since)),
+        ("Jobicy", lambda: source_jobicy(cfg)),
+        ("Arbeitnow", lambda: source_arbeitnow(cfg)),
+        ("WeWorkRemotely", lambda: source_weworkremotely(cfg)),
     ]
     for name, fn in sources:
         try:
@@ -579,10 +913,10 @@ def main():
             stats[name] = len(js)
             all_jobs.extend(js)
         except Exception as e:
-            log(f"!! {name} failed: {e}")
+            log(f"!! {name} failed: {str(e)[:200]}")
             stats[name] = "error"
 
-    # Newly posted = posted within lookback window (when date known) AND never seen before
+    # Newly posted = posted within the lookback window (when the date is known) AND never seen before
     fresh = []
     for j in all_jobs:
         if not j.url or j.key in seen:
@@ -592,7 +926,7 @@ def main():
             continue
         fresh.append(j)
 
-    # De-duplicate (same company+title from multiple sources)
+    # De-duplicate (same company + title from several sources)
     uniq, keys = [], set()
     for j in fresh:
         k = (j.company.lower().strip(), re.sub(r"\W+", "", j.title.lower()))
@@ -600,28 +934,32 @@ def main():
             keys.add(k)
             uniq.append(j)
 
-    matched = [j for j in (matcher.score(j) for j in uniq) if j.score >= matcher.min_score]
-    matched.sort(key=lambda j: (-j.score, -(j.posted.timestamp() if j.posted else 0)))
-    matched = matched[: cfg.get("max_results", 50)]
+    maybe_min = cfg.get("match", {}).get("maybe_min_score", 40)
+    scored = [j for j in (matcher.score(j) for j in uniq) if j.score >= maybe_min]
+    scored.sort(key=lambda j: -j.score)
+    scored = gemini_rerank(cfg, scored[: cfg.get("gemini", {}).get("max_jobs", 90)], resume) + scored[cfg.get("gemini", {}).get("max_jobs", 90):]
+    scored.sort(key=lambda j: (-j.score, -(j.posted.timestamp() if j.posted else 0)))
+    matched = [j for j in scored if j.score >= matcher.min_score][: cfg.get("max_results", 50)]
+    maybe = [j for j in scored if maybe_min <= j.score < matcher.min_score][: cfg.get("max_maybe", 20)]
 
     for j in fresh:
         seen[j.key] = (j.posted or NOW).date().isoformat()
-    # prune entries older than 120 days
     cutoff = (NOW - timedelta(days=120)).date().isoformat()
     seen = {k: v for k, v in seen.items() if v >= cutoff}
-    save_json(SEEN_FILE, seen)
+    if not dry:
+        save_json(SEEN_FILE, seen)
 
-    log(f"Total {len(all_jobs)} jobs · {len(uniq)} new · {len(matched)} match your resume")
-    md = render_markdown(matched, stats)
+    log(f"Total {len(all_jobs)} jobs · {len(uniq)} new · {len(matched)} strong matches · {len(maybe)} maybe")
+    md = render_markdown(matched, maybe, stats)
     DIGEST_DIR.mkdir(exist_ok=True)
-    (DIGEST_DIR / f"{NOW.date().isoformat()}.md").write_text(md)
-    (ROOT / "latest.md").write_text(md)
-
-    if os.getenv("DRY_RUN"):
+    if dry:
         print(md)
         return
-    for fn in (lambda: notify_github_issue(md, len(matched)),
-               lambda: notify_email(md, len(matched)),
+    (DIGEST_DIR / f"{NOW.date().isoformat()}.md").write_text(md)
+    (ROOT / "latest.md").write_text(md)
+    n = len(matched) + len(maybe)
+    for fn in (lambda: notify_github_issue(md, n),
+               lambda: notify_email(md, n),
                lambda: notify_telegram(matched)):
         try:
             fn()

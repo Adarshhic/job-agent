@@ -4,7 +4,8 @@
 
 lookback_days: 2        # "newly posted" = posted in the last N days (and never sent before)
 first_run_lookback_days: 14   # the very first run sends a backlog from the last 2 weeks
-max_results: 50         # max jobs per daily digest
+max_results: 50         # max strong matches per daily digest
+max_maybe: 20           # max jobs in the "Maybe" section
 
 match:
   # Job titles you want. A job whose title contains all words of one of these gets a big boost.
@@ -54,17 +55,39 @@ match:
 
   # 0–100. Lower = more jobs, higher = stricter
   min_score: 55
+  # Jobs scoring between this and min_score go into a "Maybe" section at the bottom
+  maybe_min_score: 40
+
+# Optional AI re-ranking with Google Gemini (free tier). Add a GEMINI_API_KEY secret to turn it on.
+gemini:
+  enabled: true
+  model: gemini-2.5-flash
+  max_jobs: 90            # how many top keyword matches the AI re-scores each day
+  pause_seconds: 5
+  about_me: >-
+    B.Tech IT student (graduating 2027) in Lucknow, India. Looking for software engineering
+    internships, new-grad or junior roles (full-stack, backend with Node.js, frontend with React/Next.js,
+    Shopify). Can work in India or fully remote from India. Not eligible for US-only jobs.
 
 sources:
   yc:
     enabled: true
-    threads: 24
+    threads: 32
     regions: []          # e.g. ["india", "remote"] to only scan YC companies hiring there
-    industries: []       # e.g. ["fintech", "ai"]
+    industries: []
     max_companies: 0     # 0 = all hiring YC companies
+  company_list:     {enabled: true}     # companies.txt
+  producthunt:                          # needs a PRODUCTHUNT_TOKEN secret
+    enabled: true
+    days: 30
+    max_pages: 25
   hn_jobs:          {enabled: true}
   hn_who_is_hiring: {enabled: true}
   remoteok:         {enabled: true}
   remotive:
     enabled: true
     categories: [software-dev, data, devops]
+  himalayas:        {enabled: true, max_pages: 15}
+  jobicy:           {enabled: true}
+  arbeitnow:        {enabled: true}
+  weworkremotely:   {enabled: true}
