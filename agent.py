@@ -311,12 +311,9 @@ def _to_jobs(ats: str, raw: list, company: dict) -> list[Job]:
 
 def _try_board(ats: str, slug: str):
     try:
-        raw = ATS_FETCHERS[ats](slug)
+        return ATS_FETCHERS[ats](slug)
     except Exception:
         return None
-    if raw is None or (ats in ("lever", "breezy", "smartrecruiters") and len(raw) == 0):
-        return None
-    return raw
 
 
 def _discover_and_fetch(company: dict, cache: dict, stats: dict) -> tuple[str, dict, list[Job]]:
@@ -325,21 +322,26 @@ def _discover_and_fetch(company: dict, cache: dict, stats: dict) -> tuple[str, d
     # 1) known board
     if entry.get("ats"):
         raw = _try_board(entry["ats"], entry["board"])
-        if raw is not None:
+        if raw:
             return key, entry, _to_jobs(entry["ats"], raw, dict(company, board=entry["board"]))
+        if raw is not None and (entry.get("how") == "website" or entry.get("v") == 3):
+            return key, entry, []            # real board, just no openings right now
+        # old name-guess with an empty board -> probably wrong; look again below
     # 2) checked recently and nothing found
-    if entry and not entry.get("ats") and entry.get("v") == 2:
+    if entry and not entry.get("ats") and entry.get("v") == 3:
         checked = parse_dt(entry.get("checked"))
         if checked and NOW - checked < timedelta(days=14):
             return key, entry, []
-    # 3) guess the board from the company name (YC / list companies)
-    if company.get("guess", True) and not entry:
+    # 3) guess the board from the company name (only accept boards that have openings)
+    if company.get("guess", True) and not entry.get("guessed"):
         for slug in _slug_candidates(company):
+            if len(slug) < 4:
+                continue
             for ats in GUESSABLE:
                 raw = _try_board(ats, slug)
-                if raw is not None:
+                if raw:
                     stats["guessed"] = stats.get("guessed", 0) + 1
-                    new = {"ats": ats, "board": slug, "checked": NOW.isoformat(), "how": "guess", "v": 2}
+                    new = {"ats": ats, "board": slug, "checked": NOW.isoformat(), "how": "guess", "v": 3, "guessed": 1}
                     return key, new, _to_jobs(ats, raw, dict(company, board=slug))
     # 4) read the company's website / careers page
     hit = scan_website(company.get("website", ""))
@@ -348,9 +350,9 @@ def _discover_and_fetch(company: dict, cache: dict, stats: dict) -> tuple[str, d
         raw = _try_board(ats, slug)
         if raw is not None:
             stats["from_website"] = stats.get("from_website", 0) + 1
-            new = {"ats": ats, "board": slug, "checked": NOW.isoformat(), "how": "website", "v": 2}
+            new = {"ats": ats, "board": slug, "checked": NOW.isoformat(), "how": "website", "v": 3, "guessed": 1}
             return key, new, _to_jobs(ats, raw, dict(company, board=slug))
-    return key, {"ats": None, "checked": NOW.isoformat(), "v": 2}, []
+    return key, {"ats": None, "checked": NOW.isoformat(), "v": 3, "guessed": 1}, []
 
 
 def companies_yc(cfg: dict) -> list[dict]:
@@ -403,35 +405,18 @@ def companies_producthunt(cfg: dict) -> list[dict]:
         posts = r.json()["data"]["posts"]
         for e in posts["edges"]:
             n = e["node"]
-            out.append({"key": "ph2:" + n["name"].lower(), "name": n["name"], "website": n.get("website", ""),
+            out.append({"key": "ph3:" + n["name"].lower(), "name": n["name"], "website": n.get("website", ""),
                         "origin": "Product Hunt", "guess": True})
         if not posts["pageInfo"]["hasNextPage"]:
             break
         cursor = posts["pageInfo"]["endCursor"]
 
-    # Product Hunt gives a producthunt.com/r/... redirect link: resolve it to the real website
-    def resolve(c):
-        url = c.get("website") or ""
-        if "producthunt.com" not in url:
-            return c, "direct"
-        try:
-            r = requests.get(url, headers=UA, timeout=10, allow_redirects=False)
-            loc = r.headers.get("Location", "")
-            if loc and "producthunt.com" not in loc:
-                c["website"] = loc.split("?")[0]
-                return c, "ok"
-            r = requests.get(url, headers=UA, timeout=10, allow_redirects=True)
-            if "producthunt.com" not in r.url:
-                c["website"] = r.url.split("?")[0]
-                return c, "ok"
-            return c, f"http {r.status_code}"
-        except Exception as e:
-            return c, type(e).__name__
-    status: dict = {}
-    with ThreadPoolExecutor(max_workers=16) as ex:
-        for c, st in ex.map(resolve, out):
-            status[st] = status.get(st, 0) + 1
-    log(f"Product Hunt: {len(out)} launches, website links: {status}")
+    # Product Hunt's website links are producthunt.com/r/... redirects that block bots (HTTP 403),
+    # so these companies are matched to job boards by name only.
+    for c in out:
+        if "producthunt.com" in (c.get("website") or ""):
+            c["website"] = ""
+    log(f"Product Hunt: {len(out)} launches")
     return out
 
 
@@ -789,12 +774,42 @@ class Matcher:
 # ----------------------------------------------------------------------------
 # Optional: Gemini re-ranking (free tier). Set a GEMINI_API_KEY secret to turn on.
 # ----------------------------------------------------------------------------
+_GEMINI_MODEL = {}
+
+
+def pick_gemini_model(key: str, preferred: str) -> str | None:
+    """Use the configured model if it exists, otherwise the newest available Flash model."""
+    if "m" in _GEMINI_MODEL:
+        return _GEMINI_MODEL["m"]
+    try:
+        d = get_json(f"https://generativelanguage.googleapis.com/v1beta/models?key={key}&pageSize=200", timeout=20)
+        names = [m["name"].split("/", 1)[1] for m in d.get("models", [])
+                 if "generateContent" in m.get("supportedGenerationMethods", [])]
+    except Exception as e:
+        log("Gemini: could not list models:", str(e)[:150])
+        return None
+    if preferred in names:
+        choice = preferred
+    else:
+        flash = [n for n in names if "flash" in n and not re.search(r"lite|image|tts|audio|live|exp|preview|thinking", n)]
+        flash = flash or [n for n in names if "flash" in n]
+        def ver(n):
+            m = re.search(r"gemini-(\d+(?:\.\d+)?)", n)
+            return float(m.group(1)) if m else 0
+        choice = max(flash, key=lambda n: (ver(n), "latest" in n), default=None)
+    log(f"Gemini model: {choice}")
+    _GEMINI_MODEL["m"] = choice
+    return choice
+
+
 def gemini_rerank(cfg: dict, jobs: list[Job], resume: str) -> list[Job]:
     key = os.getenv("GEMINI_API_KEY")
     gcfg = cfg.get("gemini", {})
     if not key or not jobs or not gcfg.get("enabled", True):
         return jobs
-    model = gcfg.get("model", "gemini-2.5-flash")
+    model = pick_gemini_model(key, gcfg.get("model", "gemini-2.5-flash"))
+    if not model:
+        return jobs
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={key}"
     profile = cfg.get("gemini", {}).get("about_me", "")
     rated = 0
