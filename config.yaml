@@ -79,7 +79,7 @@ match:
 # Optional AI re-ranking with Google Gemini (free tier). Add a GEMINI_API_KEY secret to turn it on.
 gemini:
   enabled: true
-  model: gemini-2.5-flash
+  model: gemini-3.6-flash   # if this stops working, the bot picks the newest Flash model itself
   max_jobs: 90            # how many top keyword matches the AI re-scores each day
   pause_seconds: 5
   about_me: >-
