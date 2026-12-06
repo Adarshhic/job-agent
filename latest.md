@@ -1,18 +1,11 @@
-# 🚀 2 new startup jobs matching your resume — Sat 05 Dec 2026
+# 🚀 2 new startup jobs matching your resume — Sun 06 Dec 2026
 
-Scanned: YC cos 1480, Startup list cos 202, Product Hunt cos 200, Startup boards 14543, HN Jobs 0, HN Who's Hiring 30, RemoteOK 99, Remotive 45, Himalayas 300, Jobicy 100, Arbeitnow 0, WeWorkRemotely 448
+Scanned: YC cos 1480, Startup list cos 202, Product Hunt cos 200, Startup boards 14572, HN Jobs 0, HN Who's Hiring 11, RemoteOK 99, Remotive 42, Himalayas 300, Jobicy 100, Arbeitnow 0, WeWorkRemotely 464
 
-### [Software Engineer (AI / Automation) | REMOTE (US or India)](https://news.ycombinator.com/item?id=50769237) — DocsDocs Technologies
-**Score 92** · REMOTE (US or India) · posted 05 Dec · _HN Who's Hiring_  
-Why: AI 90: Remote India friendly, perfect match for Node/TypeScript and AI automation stack. · title ≈ “software engineer” · skills: node.js, postgres, typescript · location match
+### [Frontend Developer](https://apply.workable.com/j/8E2C1C901B) — Weekday (Winter 2021)
+**Score 79** · Bengaluru, India · posted 05 Dec · _YC · Workable_  
+Why: AI 65: Good stack fit, but requires 1+ years experience and relocation. · title ≈ “frontend developer” · skills: api, css, express, express.js, frontend, javascript, next.js, node.js · location match
 
-### [Front End Software Engineer, Consumer Engineering](https://weworkremotely.com/remote-jobs/reddit-front-end-software-engineer-consumer-engineering?utm_source=rss&utm_medium=feed&utm_campaign=remote-front-end-programming-jobs) — Reddit
-**Score 60** · Anywhere in the World · posted 04 Dec · _WeWorkRemotely_  
-Why: AI 45: Frontend skills align, but standard mid-level industry role exceeds candidate seniority. · title ≈ “software engineer” · skills: api, frontend, javascript, next.js, react, seo, typescript · remote (worldwide)
-
----
-## 🤔 Maybe (1) — weaker matches worth a glance
-
-### [Machine Learning Engineer 1](https://weworkremotely.com/remote-jobs/abnormal-machine-learning-engineer-1?utm_source=rss&utm_medium=feed&utm_campaign=remote-full-stack-programming-jobs) — Abnormal
-**Score 47** · Anywhere in the World · posted 04 Dec · _WeWorkRemotely_  
-Why: AI 35: Entry-level role, but focus is machine learning rather than web development. · title ≈ “engineer 1” · skills: full-stack, python · remote (worldwide)
+### [Full-Stack AI Engineer](https://apply.workable.com/j/4D307BABFB) — Weekday (Winter 2021)
+**Score 66** · Bengaluru, India · posted 05 Dec · _YC · Workable_  
+Why: AI 50: Requires 2+ years experience and relocation to Bengaluru. · title ≈ “full stack engineer” · skills: api, frontend, full-stack, next.js, node.js, react · location match
