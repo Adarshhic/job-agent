@@ -1,14 +1,22 @@
-# 🚀 1 new startup jobs matching your resume — Sat 12 Dec 2026
+# 🚀 2 new startup jobs matching your resume — Sun 13 Dec 2026
 
-Scanned: YC cos 1468, Startup list cos 202, Product Hunt cos 200, Startup boards 14501, HN Jobs 1, HN Who's Hiring 16, RemoteOK 100, Remotive 36, Himalayas 300, Jobicy 100, Arbeitnow 0, WeWorkRemotely 519
+Scanned: YC cos 1469, Startup list cos 202, Product Hunt cos 200, Startup boards 14544, HN Jobs 0, HN Who's Hiring 6, RemoteOK 100, Remotive 36, Himalayas 300, Jobicy 100, Arbeitnow 0, WeWorkRemotely 532
 
-### [Fullstack Engineer (Typescript), AI Engineering: Duo Client SDK](https://weworkremotely.com/remote-jobs/gitlab-fullstack-engineer-typescript-ai-engineering-duo-client-sdk?utm_source=rss&utm_medium=feed&utm_campaign=remote-full-stack-programming-jobs) — GitLab
-**Score 81** · Anywhere in the World · posted 11 Dec · _WeWorkRemotely_  
-Why: title ≈ “typescript engineer” · skills: api, frontend, full-stack, node.js, typescript · remote (worldwide)
+### [WordPress and React Developer](https://himalayas.app/companies/prettywp/jobs/wordpress-and-react-developer?utm_source=api) — PrettyWP
+**Score 100** · India · posted 13 Dec · _Himalayas_  
+Why: title ≈ “react developer” · skills: api, css, javascript, mysql, next.js, react, rest-api, saas · location match
+
+### [Software Engineer - Spark (APAC)](https://jobicy.com/jobs/168723-software-engineer-spark-apac) — Supabase
+**Score 72** · APAC · posted 13 Dec · _Jobicy_  
+Why: title ≈ “software engineer” · skills: api, full-stack, postgres · location match
 
 ---
-## 🤔 Maybe (1) — weaker matches worth a glance
+## 🤔 Maybe (2) — weaker matches worth a glance
 
-### [Customer Support Engineer - Endpoint/MTD (Device) & Cybersecurity](https://himalayas.app/companies/zimperium/jobs/customer-support-engineer-endpoint-mtd-device-cybersecurity?utm_source=api) — Zimperium
-**Score 45** · India · posted 12 Dec · _Himalayas_  
-Why: related title · skills: java, python, saas · location match
+### [AI Engineer](https://himalayas.app/companies/srijan-technologies/jobs/ai-engineer?utm_source=api) — Srijan Technologies
+**Score 48** · India · posted 13 Dec · _Himalayas_  
+Why: related title · skills: api, generative-ai, python, rest-api · location match
+
+### [Global Collections Analyst Intern](https://weworkremotely.com/remote-jobs/dropbox-global-collections-analyst-intern?utm_source=rss&utm_medium=feed&utm_campaign=remote-full-stack-programming-jobs) — Dropbox
+**Score 45** · Anywhere in the World · posted 12 Dec · _WeWorkRemotely_  
+Why: related title · skills: full-stack · remote (worldwide)
