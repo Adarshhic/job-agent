@@ -1,14 +1,11 @@
-# 🚀 1 new startup jobs matching your resume — Fri 18 Dec 2026
+# 🚀 2 new startup jobs matching your resume — Sat 19 Dec 2026
 
-Scanned: YC cos 1472, Startup list cos 202, Product Hunt cos 200, Startup boards 14910, HN Jobs 4, HN Who's Hiring 3, RemoteOK 100, Remotive 36, Himalayas 300, Jobicy 100, Arbeitnow 0, WeWorkRemotely 485
+Scanned: YC cos 1472, Startup list cos 202, Product Hunt cos 200, Startup boards 14846, HN Jobs 3, HN Who's Hiring 0, RemoteOK 99, Remotive 39, Himalayas 300, Jobicy 100, Arbeitnow 0, WeWorkRemotely 468
 
-### [Frontend Developer Intern](https://himalayas.app/companies/datawise/jobs/frontend-developer-intern?utm_source=api) — Datawise
-**Score 97** · India · posted 18 Dec · _Himalayas_  
-Why: AI 98: Perfect fit: remote frontend internship in India matching React and TypeScript. · title ≈ “frontend intern” · skills: api, css, frontend, javascript, react, rest-api, typescript · location match
+### [Graduate Software Engineer, Open Source and Linux, Canonical Ubuntu](https://job-boards.greenhouse.io/canonical/jobs/8456286) — Canonical
+**Score 81** · Home based - Worldwide · posted 18 Dec · _Startup · Greenhouse_  
+Why: AI 90: Target 2027 graduate program, global remote, great JavaScript alignment. · title ≈ “graduate engineer” · skills: java, javascript, python · remote (worldwide)
 
----
-## 🤔 Maybe (1) — weaker matches worth a glance
-
-### [Junior Ubuntu Software Engineer](https://himalayas.app/companies/canonical/jobs/junior-ubuntu-software-engineer?utm_source=api) — Canonical
-**Score 50** · Remote, worldwide · posted 18 Dec · _Himalayas_  
-Why: AI 45: Remote junior role, but focuses on Linux systems software engineering. · title ≈ “junior engineer” · skills: python · remote (worldwide)
+### [Backend Engineer](https://himalayas.app/companies/micro1/jobs/backend-engineer-958846511?utm_source=api) — micro1
+**Score 77** · Remote, worldwide · posted 19 Dec · _Himalayas_  
+Why: AI 75: Good backend and Java match, remote worldwide location works. · title ≈ “backend engineer” · skills: api, java, mongodb, mysql, postgres, python · remote (worldwide)
