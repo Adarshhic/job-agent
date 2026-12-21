@@ -1,12 +1,18 @@
-# 🚀 0 new startup jobs matching your resume — Sun 20 Dec 2026
+# 🚀 1 new startup jobs matching your resume — Mon 21 Dec 2026
 
-Scanned: YC cos 1471, Startup list cos 202, Product Hunt cos 200, Startup boards 14842, HN Jobs 1, HN Who's Hiring 0, RemoteOK 99, Remotive 39, Himalayas 300, Jobicy 100, Arbeitnow 0, WeWorkRemotely 453
+Scanned: YC cos 1469, Startup list cos 202, Product Hunt cos 200, Startup boards 14841, HN Jobs 0, HN Who's Hiring 0, RemoteOK 99, Remotive 42, Himalayas 300, Jobicy 100, Arbeitnow 0, WeWorkRemotely 430
 
-_No strong matches today._
+### [Software Development Engineer in Test](https://himalayas.app/companies/akamai-technologies/jobs/software-development-engineer-in-test-1677780955?utm_source=api) — Akamai Technologies
+**Score 61** · India · posted 21 Dec · _Himalayas_  
+Why: title ≈ “software development engineer” · skills: python · location match
 
 ---
-## 🤔 Maybe (1) — weaker matches worth a glance
+## 🤔 Maybe (2) — weaker matches worth a glance
 
-### [.NET Engineer](https://himalayas.app/companies/seven-bits-technologies/jobs/net-engineer-5170192301?utm_source=api) — Seven Bits Technologies
-**Score 45** · India · posted 20 Dec · _Himalayas_  
-Why: related title · skills: api, mongodb, postgres · location match
+### [Junior DevOps Engineer](https://himalayas.app/companies/miratech/jobs/junior-devops-engineer?utm_source=api) — Miratech
+**Score 50** · India · posted 21 Dec · _Himalayas_  
+Why: title ≈ “junior engineer” · skills: java, python, redis · location match · asks 2+ yrs
+
+### [Software Development Engineer in Test II](https://himalayas.app/companies/akamai-technologies/jobs/software-development-engineer-in-test-ii-2239586219?utm_source=api) — Akamai Technologies
+**Score 46** · India · posted 21 Dec · _Himalayas_  
+Why: title ≈ “software development engineer” · skills: api, python · location match · asks 2+ yrs
